@@ -14,6 +14,7 @@ using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 using System.Numerics;
 using Content.Server._Crescent.ShipShields.Components;
+using Content.Shared.Interaction; // Mono
 
 
 namespace Content.Server._Crescent.ShipShields;
@@ -29,6 +30,7 @@ public sealed partial class ShipShieldsSystem : EntitySystem
     [Dependency] private FixtureSystem _fixtureSystem = default!;
     [Dependency] private PhysicsSystem _physicsSystem = default!;
     [Dependency] private PvsOverrideSystem _pvsSys = default!;
+    [Dependency] private RotateToFaceSystem _rotateToFace = default!; // Mono
 
     private EntityQuery<ProjectileComponent> _projectileQuery;
     private EntityQuery<ShipWeaponProjectileComponent> _shipWeaponProjectileQuery;
@@ -39,6 +41,14 @@ public sealed partial class ShipShieldsSystem : EntitySystem
         var query = EntityQueryEnumerator<ShipShieldEmitterComponent, ApcPowerReceiverComponent>();
         while (query.MoveNext(out var uid, out var emitter, out var power))
         {
+
+            // Mono start - omnidirectional shield rotation logic
+            if(emitter.CanRotate && emitter.Shield != null && emitter.Shielded != null){
+                var shield = emitter.Shield.Value;
+                var shieldXForm = Transform(shield);
+                _rotateToFace.TryRotateTo(shield, MathHelper.DegreesToRadians(emitter.ShieldDirection), frameTime, Angle.FromDegrees(1), emitter.RotationSpeed, shieldXForm);
+            }
+            //Mono end
 
             emitter.Accumulator += frameTime;
 
@@ -89,10 +99,6 @@ public sealed partial class ShipShieldsSystem : EntitySystem
             visuals.ShieldColor = emitter.ShieldColor.WithAlpha(HPCoefficient);
             Dirty(emitter.Shield.Value, visuals); //pass it to client HERE so it properly updates on damage taken
 
-            //Mono - update rotation if directional
-            if(visuals.CanRotate){
-                // RotateShield(visuals.ShieldDirection);
-            }
             }
             // Mono end
             if (emitter.Damage > emitter.DamageLimit)
@@ -113,6 +119,7 @@ public sealed partial class ShipShieldsSystem : EntitySystem
                 UnshieldEntity(parent.Value);
                 emitter.Shield = null;
                 emitter.Shielded = null;
+                emitter.ShieldDirection = emitter.DefaultShieldDirection; // Mono
                 if (!HasComp<ShipShieldDisabledGridComponent>(Transform(uid).GridUid))
                     _audio.PlayGlobal(emitter.PowerDownSound, filter, true, emitter.PowerUpSound.Params);
             }
@@ -232,6 +239,7 @@ public sealed partial class ShipShieldsSystem : EntitySystem
             shieldVisuals.ShieldColor = emitter.ShieldColor;
             shieldVisuals.ShieldArc = emitter.ShieldArc; // Mono
             shieldVisuals.ShieldDirection = emitter.ShieldDirection; // Mono
+            shieldVisuals.CanRotate = emitter.CanRotate; // Mono - if it can rotate, we make it circular
             Dirty(shield, shieldVisuals);
         }
 
@@ -239,7 +247,7 @@ public sealed partial class ShipShieldsSystem : EntitySystem
         _transformSystem.SetCoordinates(shield, gridCenter);
         _transformSystem.SetWorldRotation(shield, _transformSystem.GetWorldRotation(entity));
 
-        var chain = GenerateOvalFixture(shield, "shield", shieldPhysics, mapGrid, shieldVisuals.Padding, shieldVisuals.ShieldDirection, shieldVisuals.ShieldArc);
+        var chain = GenerateOvalFixture(shield, "shield", shieldPhysics, mapGrid, shieldVisuals.Padding, shieldVisuals.ShieldDirection, shieldVisuals.ShieldArc, shieldVisuals.CanRotate);
 
         List<Vector2> roughPoly = new();
         var internalPoly = new PolygonShape();
@@ -251,15 +259,15 @@ public sealed partial class ShipShieldsSystem : EntitySystem
 
         offsetZero = new Vector2(MathF.Cos(midPoint), MathF.Sin(midPoint));
         if(mapGrid.LocalAABB.Height < mapGrid.LocalAABB.Width){ //oval shield scale X
-            Log.Debug($"OFFSET X: {offsetZero.X}");
+            // Log.Debug($"OFFSET X: {offsetZero.X}");
             offsetZero *= ((mapGrid.LocalAABB.Width - 3) / 2); //kind of shitcode but we need shield to be a bit thick to register projectiles
-            Log.Debug($"MULT OFFSET X: {offsetZero.X}");
+            // Log.Debug($"MULT OFFSET X: {offsetZero.X}");
 
         }
         else{ //oval shield scale Y
-            Log.Debug($"OFFSET Y: {offsetZero.Y}");
+            // Log.Debug($"OFFSET Y: {offsetZero.Y}");
             offsetZero *= ((mapGrid.LocalAABB.Height - 3) / 2); //kind of shitcode but we need shield to be a bit thick to register projectiles
-            Log.Debug($"MULT OFFSET Y: {offsetZero.X}");
+            // Log.Debug($"MULT OFFSET Y: {offsetZero.X}");
         }
 
         if(shieldVisuals.ShieldArc <= 180 || shieldVisuals.ShieldArc == 360){ //for single polygon shields
@@ -324,7 +332,7 @@ public sealed partial class ShipShieldsSystem : EntitySystem
         return true;
     }
 
-    private ChainShape GenerateOvalFixture(EntityUid uid, string name, PhysicsComponent physics, MapGridComponent mapGrid, float padding, float shieldDir, float shieldArc)
+    private ChainShape GenerateOvalFixture(EntityUid uid, string name, PhysicsComponent physics, MapGridComponent mapGrid, float padding, float shieldDir, float shieldArc, bool canRotate)
     {
         float radius;
         float scale;
@@ -361,18 +369,20 @@ public sealed partial class ShipShieldsSystem : EntitySystem
         else{
             chain.CreateLoop(Vector2.Zero, radius);
         } // Mono end
-        for (int i = 0; i < chain.Vertices.Length; i++)
-        {
-            if (scaleX)
+        // TODO: we can actually make elliptical omni directional shields work but im not smart enough
+        if(!canRotate){ //Mono - don't turn it into an oval if its omni directional so that its a circle
+            for (int i = 0; i < chain.Vertices.Length; i++)
             {
-                chain.Vertices[i].X *= scale;
-            }
-            else
-            {
-                chain.Vertices[i].Y *= scale;
+                if (scaleX)
+                {
+                    chain.Vertices[i].X *= scale;
+                }
+                else
+                {
+                    chain.Vertices[i].Y *= scale;
+                }
             }
         }
-
         _fixtureSystem.TryCreateFixture(uid, chain, name,
             hard: false,
             collisionLayer: (int)CollisionGroup.BulletImpassable, // Mono - Only blocks bullets

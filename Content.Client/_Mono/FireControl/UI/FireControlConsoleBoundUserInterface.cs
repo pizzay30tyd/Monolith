@@ -45,8 +45,11 @@ public sealed class FireControlConsoleBoundUserInterface : BoundUserInterface
         _window.Radar.OnRadarShieldRotate += (coords) =>
         {
             var netCoords = EntMan.GetNetCoordinates(coords);
-            TryRotateShield(netCoords);
-        }
+            // if(_window != null && _window.Radar.IsShieldRotateKeyDown()){ MAKE KEYBIND WORK GRR
+            if(_window != null){
+                SendMessage(new FireControlConsoleShieldRotateMessage(netCoords));
+            }
+        };
 
         _window.Radar.DefaultCursorShape = Control.CursorShape.Crosshair;
 

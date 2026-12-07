@@ -111,6 +111,13 @@ public sealed partial class ShipShieldEmitterComponent : Component
 
     /// Mono
     /// <summary>
+    /// The direction of the shield we want it to be when it turns on initially to avoid desync
+    /// </summary>
+    [DataField]
+    public float DefaultShieldDirection = 0f;
+
+    /// Mono
+    /// <summary>
     /// If the shield is capable of rotating its arc
     /// </summary>
     [DataField]
@@ -121,5 +128,5 @@ public sealed partial class ShipShieldEmitterComponent : Component
     /// Represents how fast the shield can rotate (if CanRotate is true), in degrees per second
     /// </summary>
     [DataField]
-    public float RotationSpeed = 10f;
+    public float RotationSpeed = 1f;
 }
