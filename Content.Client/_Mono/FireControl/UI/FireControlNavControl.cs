@@ -133,7 +133,7 @@ public sealed class FireControlNavControl : ShuttleNavControl
         var coords = GetMouseEntityCoordinates(relativePosition);
         // This will update the server of our cursor position without triggering actual firing
         OnRadarClick?.Invoke(coords);
-        Log.Debug($"INVOKING SHIELD ROTATE, COORDS: {coords}, KEY DOWN: {IsShieldRotateKeyDown()}");
+        //Log.Debug($"INVOKING SHIELD ROTATE, COORDS: {coords}, KEY DOWN: {IsShieldRotateKeyDown()}");
         OnRadarShieldRotate?.Invoke(coords);
     }
 
@@ -144,7 +144,7 @@ public sealed class FireControlNavControl : ShuttleNavControl
 
 
     /// <summary>
-    /// Returns true if the mouse button is currently pressed down
+    /// Returns true if the shield rotate keybind is currently pressed down
     /// </summary>
     public bool IsShieldRotateKeyDown() => _isShieldRotateKeyDown;
 }

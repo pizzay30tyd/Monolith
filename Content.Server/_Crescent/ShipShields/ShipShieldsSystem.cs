@@ -260,13 +260,13 @@ public sealed partial class ShipShieldsSystem : EntitySystem
         offsetZero = new Vector2(MathF.Cos(midPoint), MathF.Sin(midPoint));
         if(mapGrid.LocalAABB.Height < mapGrid.LocalAABB.Width){ //oval shield scale X
             // Log.Debug($"OFFSET X: {offsetZero.X}");
-            offsetZero *= ((mapGrid.LocalAABB.Width - 3) / 2); //kind of shitcode but we need shield to be a bit thick to register projectiles
+            offsetZero *= ((mapGrid.LocalAABB.Width - 3) / 2); //kind of shitcode to offset it but we need shield to be a bit thick to register projectiles
             // Log.Debug($"MULT OFFSET X: {offsetZero.X}");
 
         }
         else{ //oval shield scale Y
             // Log.Debug($"OFFSET Y: {offsetZero.Y}");
-            offsetZero *= ((mapGrid.LocalAABB.Height - 3) / 2); //kind of shitcode but we need shield to be a bit thick to register projectiles
+            offsetZero *= ((mapGrid.LocalAABB.Height - 3) / 2); //kind of shitcode to offset it but we need shield to be a bit thick to register projectiles
             // Log.Debug($"MULT OFFSET Y: {offsetZero.X}");
         }
 
@@ -355,7 +355,7 @@ public sealed partial class ShipShieldsSystem : EntitySystem
 
         var chain = new ChainShape();
         // Mono start, made a separate case for arc shields
-        if(shieldArc < 360f){ //Mono, use arc drawing function for noncircles, and circle func for circles, we do not want shield arcs between 180 and 360 as those cause unintended behaviour
+        if(shieldArc < 360f){ //Mono, use arc drawing function for noncircles, and circle func for circles
             CreateArc(chain, radius, shieldDir, shieldArc);
                 if(scaleX){ // because we gave it "ghost vertices" when drawing it so we have to scale those as well
                 chain.NextVertex.X *= scale;

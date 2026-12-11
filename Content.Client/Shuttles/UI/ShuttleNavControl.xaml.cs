@@ -472,7 +472,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
     {
         base.KeyBindDown(args);
 
-        if (args.Function != EngineKeyFunctions.UIClick  || args.Function != ContentKeyFunctions.RotateShield) // Mono - added shield keybind condition
+        if (args.Function != EngineKeyFunctions.UIClick && args.Function != ContentKeyFunctions.RotateShield)
             return;
 
         if(args.Function == EngineKeyFunctions.UIClick){
@@ -482,7 +482,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         }
 
         if(args.Function == ContentKeyFunctions.RotateShield){
-            Log.Debug($"SHIFT KEY DOWN CHECK CHECK");
+            // Log.Debug($"SHIFT KEY DOWN CHECK CHECK");
             _isShieldRotateKeyDown = true;
             _lastMousePos = args.RelativePosition;
             TryRotateShield(args.RelativePosition);
@@ -495,6 +495,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
 
         if (args.Function == EngineKeyFunctions.UIClick || args.Function == ContentKeyFunctions.RotateShield)
         { // Mono - added shield keybind condition
+        Log.Debug($"KEYBIND: {args.Function}");
             if(args.Function == EngineKeyFunctions.UIClick){
                 _isMouseDown = false;
 

@@ -46,7 +46,7 @@ public sealed class FireControlConsoleBoundUserInterface : BoundUserInterface
         {
             var netCoords = EntMan.GetNetCoordinates(coords);
             // if(_window != null && _window.Radar.IsShieldRotateKeyDown()){ MAKE KEYBIND WORK GRR
-            if(_window != null){
+            if(_window != null && _window.Radar.IsShieldRotateKeyDown()){
                 SendMessage(new FireControlConsoleShieldRotateMessage(netCoords));
             }
         };
